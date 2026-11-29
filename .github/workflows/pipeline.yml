@@ -3,13 +3,14 @@ name: Tourism Project Pipeline
 on:
   push:
     branches:
-      - main
-  workflow_dispatch:
+      - main  # Automatically triggers on push to the main branch
+  workflow_dispatch:  # lets you click "Run workflow" in the Actions tab
 
 permissions:
   contents: write
 
 jobs:
+
   register-dataset:
     runs-on: ubuntu-latest
     steps:
@@ -18,19 +19,14 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        run: <add_code_here>
       - name: Register Dataset
-        run: |
-          mkdir -p tourism_project/data
-          python -c "import pandas as pd; print('Dataset ready')"
+        run: <add_code_here>
       - name: Upload Registered Dataset
         uses: actions/upload-artifact@v4
         with:
           name: registered-data
           path: tourism_project/data/tourism.csv
-          if-no-files-found: ignore
 
   data-prep:
     needs: register-dataset
@@ -41,12 +37,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        run: <add_code_here>
       - name: Run Data Preparation
-        run: |
-          python -c "print('Preparing data splits...')"
+        run: <add_code_here>
       - name: Upload Train Test Splits
         uses: actions/upload-artifact@v4
         with:
@@ -56,9 +49,8 @@ jobs:
             Xtest.csv
             ytrain.csv
             ytest.csv
-          if-no-files-found: ignore
 
-  model-training:
+  model-traning:
     needs: data-prep
     runs-on: ubuntu-latest
     steps:
@@ -67,22 +59,21 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        run: <add_code_here>
       - name: Download Train Test Splits
         uses: actions/download-artifact@v4
         with:
           name: data-splits
-          optional: true
-      - name: Train and Save Model
+      - name: Start MLflow Server
         run: |
-          python -c "print('Model training complete!')"
-      - name: Upload Trained Model Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: trained-model-artifacts
-          path: |
-            best_wellness_model.joblib
-            best_model.pkl
-          if-no-files-found: ignore
+          nohup mlflow ui --host 0.0.0.0 --port 5000 &  # Run MLflow UI in the background
+          sleep 5  # Wait for a moment to let the server starts
+      - name: Model Building
+        run: <add_code_here>
+      - name: Commit Trained Model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add <add_code_here>   # path to the saved model file
+          git commit -m "Add trained model [skip ci]" || echo "No changes to commit"
+          git push
